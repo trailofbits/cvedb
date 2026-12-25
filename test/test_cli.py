@@ -5,6 +5,7 @@ from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, UTC
 from io import StringIO
+import json
 from pathlib import Path
 import sqlite3
 from unittest.mock import MagicMock, patch
@@ -564,3 +565,27 @@ def test_help_on_a_preclosed_process_pipe_exits_without_a_traceback(
     assert errors is not None
     assert b"Traceback" not in errors
     assert b"Exception ignored" not in errors
+
+
+def test_jsonl_writes_one_object_per_line_without_the_display_renderer(
+    local: Fixture, captured: list[tuple[list[CVE], bool | None]]
+) -> None:
+    output = StringIO()
+    with patch("cvedb.cli.sys.stdout", output):
+        assert cli.main(["cvedb", "--jsonl", "--descending"]) == 0
+    identifiers = [json.loads(line)["id"] for line in output.getvalue().splitlines()]
+    assert identifiers == ["CVE-2020-0003", "CVE-2020-0002", "CVE-2020-0001"]
+    assert captured == []
+
+
+def test_jsonl_broken_pipe_returns_failure(local: Fixture) -> None:
+    output = MagicMock()
+    output.write.side_effect = BrokenPipeError()
+    with patch("cvedb.cli.sys.stdout", output):
+        assert cli.main(["cvedb", "--jsonl"]) == 1
+
+
+def test_jsonl_and_ansi_are_refused_together(local: Fixture) -> None:
+    with pytest.raises(SystemExit) as error:
+        cli.main(["cvedb", "--jsonl", "--ansi"])
+    assert error.value.code == 2
