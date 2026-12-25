@@ -1,6 +1,8 @@
 """Convert CVE records to JSON Lines: one complete JSON Object per line."""
 
+from collections.abc import Iterable
 import json
+from typing import TextIO
 
 from cvss import CVSS2, CVSS3
 from cvedb.cpe import And, CPE, CPEMatch, LogicalTest, Negate, Testable, VersionRange
@@ -41,17 +43,16 @@ def cve_to_json_line(cve: CVE) -> str:
 
 
 def _criterion_to_dict(criterion: CPE | VersionRange, vulnerable: bool | None) -> dict[str, object]:
-    """Return one Product rule: its CPE name, version limits and vulnerable mark."""
-    is_range = isinstance(criterion, VersionRange)
-    cpe = criterion.wrapped if is_range else criterion
+    """Return one Product rule; an absent version limit has a null inclusive flag."""
+    limits = criterion if isinstance(criterion, VersionRange) else VersionRange(criterion)
     return {
         "type": "match",
         "vulnerable": vulnerable,
-        "cpe": cpe.formatted_string(),
-        "version_start": criterion.start if is_range else None,
-        "version_start_inclusive": criterion.include_start if is_range else None,
-        "version_end": criterion.end if is_range else None,
-        "version_end_inclusive": criterion.include_end if is_range else None,
+        "cpe": limits.wrapped.formatted_string(),
+        "version_start": limits.start,
+        "version_start_inclusive": None if limits.start is None else limits.include_start,
+        "version_end": limits.end,
+        "version_end_inclusive": None if limits.end is None else limits.include_end,
     }
 
 
@@ -73,3 +74,9 @@ def _rule_to_dict(rule: Testable) -> dict[str, object]:
     if isinstance(rule, CPE | VersionRange):
         return _criterion_to_dict(rule, None)
     raise TypeError(f"Unsupported applicable rule: {type(rule).__name__}")
+
+
+def print_json_lines(cves: Iterable[CVE], stream: TextIO) -> None:
+    """Write each CVE as one JSON line, one at a time so large results use little memory"""
+    for cve in cves:
+        stream.write(cve_to_json_line(cve) + "\n")
