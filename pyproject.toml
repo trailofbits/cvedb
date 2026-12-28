@@ -1,5 +1,5 @@
 [build-system]
-requires = ["uv_build==0.13.15"]
+requires = ["uv_build==0.14.0"]
 build-backend = "uv_build"
 
 [project]
@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "LGPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Trail of Bits" }]
-dependencies = ["cvss==3.6", "python-dateutil==4.0.0", "tqdm==4.70.1"]
+dependencies = ["cvss==3.6", "python-dateutil==4.0.0", "tqdm==4.70.2"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -35,16 +35,16 @@ cvedb = "cvedb.__main__:main"
 [dependency-groups]
 dev = [
     "actionlint-py==1.7.12.25",
-    "hypothesis==6.173.3",
+    "hypothesis==6.177.1",
     "pip-audit==2.10.1",
-    "prek==0.6.1",
+    "prek==0.6.2",
     "pytest==9.2.0",
-    "rstr==4.0.0",
-    "ruff==0.17.7",
-    "shellcheck-py==0.11.0.1",
+    "rstr==4.0.1",
+    "ruff==0.17.8",
+    "shellcheck-py==0.12.0.1",
     "shfmt-py==4.3.0",
     "twine==7.0.0",
-    "ty==1.4.0",
+    "ty==1.5.0",
     "zizmor==1.33.1",
 ]
 
