@@ -89,6 +89,45 @@ characters, including embedded newlines and tabs, as visible sequences such as `
 and `\x1b`. Plain output keeps one tab-separated record per line. Styled output
 wraps long text to the terminal width, with a minimum box width of four columns.
 
+
+### JSON Lines output
+
+Use `--jsonl` to write one complete JSON object per line, for scripts and pipes:
+
+```console
+$ cvedb --jsonl openssl | jq -r 'select(.severity == "CRITICAL") | .id'
+```
+
+Every record has all of these fields. Missing values are `null`, and missing lists are `[]`.
+
+| Field | Content |
+| --- | --- |
+| `id` | CVE identifier |
+| `assigner` | Assigner, or `null` |
+| `published`, `last_modified` | ISO 8601 timestamps in UTC, such as `2014-04-07T22:55:00+00:00` |
+| `severity` | `NONE`, `UNKNOWN`, `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL` |
+| `cvss` | `null`, or an object with `version`, `vector`, and `base_score` |
+| `descriptions` | List of objects with `lang` and `value` |
+| `references` | List of objects with `url` and `name`, either of which can be `null` |
+| `applicability` | List of rules. The CVE applies when any rule in the list matches |
+
+Each applicability rule has a `type`:
+
+- `and`, `or`: combines the rules in `children`. When `negate` is `true`, the result is inverted.
+- `not`: inverts the rule in `child`.
+- `match`: one product, named by `cpe`, a CPE 2.3 string. `version_start` and `version_end`
+limit its versions, and `version_start_inclusive` and `version_end_inclusive` say whether each
+limit is itself included. An absent limit and its flag are both `null`. `vulnerable` is `true`
+for an affected product, `false` for one that only has to be present, and `null` when unmarked.
+
+For example, OpenSSL from 1.0.1 up to, but not including, 1.0.1g:
+
+```json
+{"type": "match", "vulnerable": true, "cpe": "cpe:2.3:a:openssl:openssl:*:*:*:*:*:*:*:*", "version_start": "1.0.1", "version_start_inclusive": true, "version_end": "1.0.1g",
+"version_end_inclusive": false}
+```
+
+
 ## Python Examples
 
 ```python

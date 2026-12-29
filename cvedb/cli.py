@@ -14,6 +14,7 @@ from cvedb.cve import CVE
 from cvedb.dates import parse_before_date, parse_date, utc_datetime
 from cvedb.db import CVEdb, DEFAULT_DB_PATH
 from cvedb.feed import Data
+from cvedb.jsonl import print_json_lines
 from cvedb.nvd import JsonFeed
 from cvedb.printing import print_cves
 from cvedb.search import (
@@ -50,6 +51,7 @@ class _Arguments(argparse.Namespace):
     vendor: Logical | str | None
     software_version: Logical | str | None
     ansi: bool
+    jsonl: bool
     version: bool
     data_version: bool
 
@@ -96,9 +98,15 @@ def _add_general_arguments(parser: argparse.ArgumentParser) -> None:
         help="how to sort results (default: CVE ID)",
     )
     parser.add_argument("--descending", "-d", action="store_true", help="sort in descending order")
-    parser.add_argument(
+
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
         "--ansi", action="store_true", help="force ANSI output, including piped output"
     )
+    output.add_argument(
+        "--jsonl", action="store_true", help="write one JSON object per line for each CVE"
+    )
+
     parser.add_argument("--version", "-v", action="store_true", help="print the version and exit")
     parser.add_argument(
         "--data-version",
@@ -275,7 +283,10 @@ def _list(args: _Arguments, query: SearchQuery) -> None:
                 raise _OperationError(f"Cannot list database {args.database!s}: {error}") from error
             guarded = _listing_results(results, args.database)
             try:
-                print_cves(guarded, force_color=True if args.ansi else None)
+                if args.jsonl:
+                    print_json_lines(guarded, sys.stdout)
+                else:
+                    print_cves(guarded, force_color=True if args.ansi else None)
             finally:
                 guarded.close()
     except (BrokenPipeError, KeyboardInterrupt):
